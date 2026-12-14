@@ -271,11 +271,16 @@ function App({ init, audioKeys }: { init: Progress; audioKeys: string[] }) {
     [offline, ready] = useState(false),
     [online, change] = useState(navigator.onLine);
   const last = useRef(Date.now());
+  const [savingLesson, setSavingLesson] = useState(false);
   function update(delta: Partial<Progress>) {
     const value = { ...state.current, ...delta };
     state.current = value;
     set(value);
-    save(value).catch(() => warn(true));
+    const completed = delta.steps?.[value.lesson] === 7;
+    if (completed) setSavingLesson(true);
+    save(value).catch(() => warn(true)).finally(() => {
+      if (completed) setSavingLesson(false);
+    });
   }
   function record(s: number, ko: string, q: number) {
     const k = keyFor(s, ko),
@@ -457,7 +462,7 @@ function App({ init, audioKeys }: { init: Progress; audioKeys: string[] }) {
           ) : page === "Laboratórium" ? (
             <Lab />
           ) : page === "Lekcia" ? (
-            <Study />
+            savingLesson ? <p role="status">Ukladám výsledok lekcie…</p> : <Study />
           ) : page === "Slovník" ? (
             <Library {...o} />
           ) : page === "Pokrok" ? (

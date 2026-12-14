@@ -42,7 +42,7 @@ test("celá prvá lekcia offline, úložisko a obnovenie zálohy", async ({
   page.on("request", (r) => {
     if (
       /^https?:/.test(r.url()) &&
-      !r.url().startsWith("http://127.0.0.1:4188/")
+      new URL(r.url()).origin !== new URL(test.info().project.use.baseURL!).origin
     )
       errors.push(r.url());
   });
@@ -196,7 +196,7 @@ test("celá prvá lekcia offline, úložisko a obnovenie zálohy", async ({
   const data = await (await file).path();
   await page.getByLabel("Meno", { exact: true }).fill("Test");
   await page.locator('input[accept=".json"]').setInputFiles(data);
-  await page.getByText("Nahradiť pokrok").click();
+  await page.getByText(/Nahradiť pokrok · 1 /).click();
   await expect(page.getByLabel("Meno", { exact: true })).toHaveValue("");
   await click("Môj pokrok");
   await expect(page.getByText(/Dokončené lekcie · 1 z/)).toBeVisible();

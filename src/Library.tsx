@@ -438,7 +438,7 @@ export function Settings() {
                   set("Pokrok je obnovený.");
                 }}
               >
-                Nahradiť pokrok · {pending.finished.length} záznamov
+                Nahradiť pokrok · {pending.finished.length} z {lessons.length} lekcií
               </button>
               <button onClick={() => ask(undefined)}>Zrušiť</button>
             </>
