@@ -1,0 +1,22 @@
+{
+  "name": "한 걸음 · Krok za krokom ku kórejčine · Hlas Sori od elevenlabs.io",
+  "short_name": "한 걸음",
+  "lang": "sk",
+  "scope": "./",
+  "start_url": "./",
+  "display": "standalone",
+  "theme_color": "#206354",
+  "background_color": "#faf9f5",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

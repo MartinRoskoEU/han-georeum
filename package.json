@@ -1,0 +1,33 @@
+{
+  "name": "han-georeum",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && node tools/package.mjs",
+    "preview": "node tools/local-preview.mjs",
+    "test": "vitest run src",
+    "e2e": "playwright test",
+    "audio": "node --experimental-strip-types tools/audio.ts"
+  },
+  "dependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "lucide-react": "^0.562.0",
+    "idb": "^8.0.3",
+    "fflate": "^0.8.2",
+    "@fontsource/noto-sans-kr": "^5.2.5",
+    "@fontsource-variable/noto-sans": "^5.2.5"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "typescript": "^5.9",
+    "vite": "^7.3.0",
+    "vitest": "^4",
+    "@playwright/test": "^1.57",
+    "prettier": "^3.7",
+    "pngjs": "^7"
+  }
+}
