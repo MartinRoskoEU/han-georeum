@@ -65,6 +65,21 @@ export function Diagram({
     </svg>
   );
 }
+function HieutNote() {
+  return (
+    <details>
+      <summary>Prečo môže <span lang="ko">ㅎ</span> vyzerať inak?</summary>
+      <p>
+        Píš krátku vodorovnú čiarku, pod ňou dlhšiu a nakoniec krúžok.
+        V tlači môže byť horná čiarka zvislá. Obe podoby čítaj rovnako.
+      </p>
+      <div className="row wrap">
+        <span><b lang="ko" className="mini-letter">ㅎ</b> Náš vzor</span>
+        <span><b lang="ko" className="mini-letter print-hieut">ㅎ</b> Iné písmo</span>
+      </div>
+    </details>
+  );
+}
 export function Explain({ symbol }: { symbol: string }) {
   const parts = split(symbol);
   const [index, select] = useState(0),
@@ -101,6 +116,7 @@ export function Explain({ symbol }: { symbol: string }) {
         ) : (
           hint(x, end)
         )}
+        {x === "ㅎ" && <HieutNote />}
         {!end && rr(x) && (
           <details>
             <summary>Prepis písmena do latinky</summary>
@@ -850,6 +866,7 @@ export function Writing({
           ) : (
             <p>{hint(s[0])}</p>
           )}
+          {s[0] === "ㅎ" && <HieutNote />}
           <Sound text={s.length === 1 ? nameOf(s) : s} full />
         </div>
       </section>

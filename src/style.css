@@ -1,4 +1,10 @@
 @import "@fontsource/noto-sans-kr/400.css";
+/* Modified Noto Sans KR subset, SIL OFL 1.1. See tools/study_font.py. */
+@font-face {
+  font-family: "Georeum Study";
+  src: url("./georeum-study.woff2") format("woff2");
+  font-display: block;
+}
 @font-face {
   font-family: Notes;
   src: url("@fontsource-variable/noto-sans/files/noto-sans-latin-wght-normal.woff2");
@@ -49,7 +55,7 @@ body,
 button,
 input,
 select {
-  font-family: Notes, "Noto Sans KR", sans-serif;
+  font-family: Notes, "Georeum Study", "Noto Sans KR", sans-serif;
   color: var(--ink);
   font-size: 1rem;
 }
@@ -327,7 +333,7 @@ main {
   align-items: center;
 }
 .brand {
-  font-family: "Noto Sans KR";
+  font-family: "Georeum Study", "Noto Sans KR", sans-serif;
   font-weight: bold;
   font-size: 1.52rem;
   letter-spacing: -0.06em;
@@ -335,6 +341,13 @@ main {
   padding: 0;
   justify-self: start;
   white-space: nowrap;
+}
+.mini-letter {
+  font-size: 2rem;
+  vertical-align: middle;
+}
+.print-hieut {
+  font-family: "Noto Sans KR", sans-serif;
 }
 .brand img {
   transform: rotate(-4deg);

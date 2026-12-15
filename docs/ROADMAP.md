@@ -2,15 +2,15 @@
 
 [Instructions](../AGENTS.md) · [Screen map](UI_MAP.md) · [Decisions](DECISIONS.md)
 
-## 2026-12-15 · Local version 0.2.0
+## 2026-12-15 · Version 0.2.1
 
-**Next step** — After an authorized release, verify the first upgrade on Android. Export progress first, let the old app download the new worker online, close all windows, allow activation, then check version, resume and playback offline. Public deployment remains unverified for 0.2.0.
+**Next step** — Check the 0.2.0 → 0.2.1 update card on Android and compare the title with the seal on the actual device. Then resume the Home review below.
 
-**Local work** — Update checks, optional restart, release history and progress migration are implemented. The checkout also includes earlier lesson, audio-tool, test and documentation edits. Recheck `git status -sb` and preserve existing changes.
+**Verification** — The [teaching font](HANDWRITING.md) aligns <span lang="ko">ㅎ</span> with the handwriting model. The alternative print form appears on request. The user confirmed the matching title in development. The production build, 9 unit tests and 16 Playwright scenarios passed locally. The title, alphabet and comparison were inspected offline in Chrome at 360 CSS px. No change to scoring or progress.
 
 **Migration** — Comparison with `1503b85` found changed paths only in lessons 2 and 8. Format 3 maps old positions by character. For example, lesson 2 index 1 ( <span lang="ko">ㅜ</span> ) becomes index 2. Unpublished local builds that already used the new order with format 2 cannot be distinguished from older backups. Check those positions manually.
 
-**Evidence** — 9 unit tests, production build and 15 Playwright scenarios passed locally. A separate local Chrome upgrade from [1503b85](https://github.com/MartinRoskoEU/han-georeum/commit/1503b85) retained name, active lesson and 103 clips offline without downloading the ZIP again. Immediate reopening can race activation. Check [deployments](https://github.com/MartinRoskoEU/han-georeum/actions) before assuming a phone runs the checkout.
+**Previous release** — [0.2.0 at 087c228](https://github.com/MartinRoskoEU/han-georeum/actions/runs/49495706261) deployed successfully. Chrome retained progress and played audio offline after the public upgrade. The user confirmed receiving the update on mobile. Immediate reopening can race activation.
 
 Earlier Android use exposed confusion about <span lang="ko">오</span> versus <span lang="ko">우</span> and the name of <span lang="ko">ㅁ</span>. Independent audio review remains open.
 

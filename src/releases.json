@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.2.1",
+    "date": "2026-12-15",
+    "changes": [
+      "Písmeno hieut má v texte rovnaké dve vodorovné čiarky ako pri písaní.",
+      "Pri písmene si môžeš rozbaliť porovnanie s iným tlačeným tvarom."
+    ]
+  },
+  {
     "version": "0.2.0",
     "date": "2026-12-15",
     "changes": [
