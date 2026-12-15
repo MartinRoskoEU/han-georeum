@@ -1,0 +1,16 @@
+[
+  {
+    "version": "0.2.0",
+    "date": "2026-12-15",
+    "changes": [
+      "Aktualizáciu si môžeš spustiť z Domova alebo z nastavení.",
+      "V nastaveniach nájdeš verziu aplikácie a históriu zmien.",
+      "Nezmenené nahrávky Sori sa pri aktualizácii použijú znova."
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "date": "",
+    "changes": ["Prvé verejné vydanie s učením a písaním bez internetu."]
+  }
+]

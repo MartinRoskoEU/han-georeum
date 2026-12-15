@@ -207,6 +207,45 @@ audio {
 .mt {
   margin-top: var(--gap);
 }
+.updates {
+  overflow-wrap: anywhere;
+}
+.updates.available {
+  border-inline-start: 4px solid var(--jade);
+  margin-block: var(--gap);
+}
+.updates h2 svg {
+  flex-shrink: 0;
+  color: var(--jade);
+}
+.updates .checked {
+  display: block;
+}
+.updates ul {
+  margin: 8px 0 0;
+  padding-inline-start: 1.25em;
+}
+.updates li::marker {
+  color: var(--jade);
+}
+.updates summary {
+  min-height: 48px;
+  padding-block: 12px;
+  color: var(--jade);
+}
+.updates details > div + div {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  padding-top: 12px;
+}
+.update-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  background: var(--paper);
+}
 .round,
 .avatar {
   width: 44px;

@@ -58,22 +58,27 @@ for (const f of paths) {
     throw Error("Zakázaný obsah " + f);
   hash.update(f).update(bytes);
 }
-const source = fs.readFileSync("tools/sw.js", "utf8");
+const [release] = JSON.parse(fs.readFileSync("src/releases.json", "utf8"));
+if (release.version !== JSON.parse(fs.readFileSync("package.json", "utf8")).version)
+  throw Error("Verzia aplikácie nesúhlasí s históriou zmien.");
+const source = fs.readFileSync("tools/sw.js", "utf8")
+  .replace("__RELEASE__", () => JSON.stringify(release));
 // Only the reviewed educational archive may enter the public build.
 const audio = "sori-elevenlabs.io.zip";
 const zip = fs.readFileSync(audio);
-if (createHash("sha256").update(zip).digest("hex") !==
+const audioHash = createHash("sha256").update(zip).digest("hex");
+if (audioHash !==
   "4b8101990f869ae943c03edb25c78c7f1cc857e1b1dfeb7c165baa0b2f433e35")
   throw Error("Neoverený zvukový balík");
 fs.writeFileSync("dist/" + audio, zip);
-paths.push(audio);
 hash.update(audio).update(zip);
 fs.writeFileSync(
   "dist/sw.js",
   source
+    .replace("__AUDIO__", JSON.stringify({ file: audio, hash: audioHash }))
     .replace("__VERSION__", hash.update(source).digest("hex").slice(0, 14))
     .replace("__ASSETS__", JSON.stringify(paths)),
 );
 console.log(
-  paths.length + " verejných súborov pripravených na offline použitie.",
+  paths.length + 1 + " verejných súborov pripravených na offline použitie.",
 );

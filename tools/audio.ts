@@ -18,7 +18,7 @@ console.log(
   list.join("").length,
   "znakov. Bez volania API.",
 );
-const src = "../Sori-test-ko.mp3";
+const src = ".local/Sori-test-ko.mp3";
 if (fs.existsSync(src)) {
   const manifest = {
     version: 1,

@@ -270,7 +270,7 @@ function Discover({ l }: { l: Lesson }) {
               onClick={() => select(i)}
             >
               <b lang="ko">{s}</b>
-              {l.id === 1 && (i === 0 ? "a" : "i")}
+              {l.id <= 2 && l.roman.split("-")[i]}
             </button>
           ))}
         </div>
@@ -278,6 +278,19 @@ function Discover({ l }: { l: Lesson }) {
       </div>
       <p>{l.why}</p>
       <Explain symbol={parts[pos]} key={pos} />
+      {l.id === 2 && (
+        <div className="hint">
+          <strong>Porovnaj „o“ a „u“</strong>
+          {["오", "우"].map((s, i) => (
+            <div className="row wrap" key={s}>
+              <b lang="ko">ㅇ + {split(s)[1]} → {s}</b>
+              <span>{i === 0 ? "„o“ · ťah hore" : "„u“ · ťah dole"}</span>
+              <Sound text={s} description={`porovnanie slabiky ${s}`} />
+            </div>
+          ))}
+          <p>V slove 오이 počuješ „o“. Slabiku 우 si precvičíš aj v ďalšej lekcii v slove 우유 (mlieko).</p>
+        </div>
+      )}
       {l.id >= 31 &&
         l.id <= 50 &&
         soundRules
@@ -396,6 +409,15 @@ function Path({ l, onEnd }: { l: Lesson; onEnd: () => void }) {
             )[l.path[at]]
           }
         </p>
+      )}
+      {l.id === 2 && (
+        <p>{({
+          ㅗ: "Napíš samohlásku ㅗ („o“). Začni krátkym zvislým ťahom a pod ním potiahni čiaru zľava doprava.",
+          오: "ㅇ + ㅗ → 오 („o“). Napíš krúžok a pod neho ㅗ. Takto sa začína slovo 오이.",
+          ㅜ: "Teraz na porovnanie napíš ㅜ („u“). Začni vodorovnou čiarou a z jej stredu veď krátky ťah nadol.",
+          우: "ㅇ + ㅜ → 우 („u“). Pod krúžok napíš ㅜ. Túto slabiku trénuješ len na porovnanie s 오 („o“).",
+          이: "Vráť sa k slovu 오이 („o-i“). Napíš druhú slabiku 이 („i“), ktorú poznáš z prvej lekcie.",
+        } as Record<string, string>)[l.path[at]]}</p>
       )}
       <Pad
         key={at + "-" + mode}
@@ -541,6 +563,8 @@ export function Study() {
                     „i“. Vyslov ich za sebou ako dve slabiky. Až spolu tvoria
                     slovo <b lang="ko">아이</b> – dieťa.
                   </p>
+                ) : l.id === 2 ? (
+                  <p>Slovo <b lang="ko">오이</b> čítaj po slabikách „o-i“. Prvá slabika je 오 („o“), druhá je 이 („i“). Podobnú slabiku 우 („u“) si ukážeme na porovnanie.</p>
                 ) : (
                   <p>
                     Najprv si všimni, ako je slovo poskladané. Neskôr ho uvidíš

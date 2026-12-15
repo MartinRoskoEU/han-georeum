@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { L, V, T, split, assemble, layout, grade } from "./hangul";
+import { L, V, T, split, assemble, layout, grade, nameOf, rr } from "./hangul";
 import { lessons, soundRules, prompts, vocab } from "./course";
 import { fresh, restore, revise } from "./model";
 it("rozloží aj zloží všetkých 11 172 slabík vrátane NFD a vytvorí platné predlohy", () => {
@@ -84,6 +84,19 @@ it("nevynechá termín po chybe a oddelí schopnosti", () => {
   expect(revise(c, 2, 0).due).toBe(3 * 86400000);
   expect(revise(c, 0, 0).due).toBe(60000);
 });
+it("obnoví správny znak a režim lekcií 2 a 8 zo zálohy verzie 2", () => {
+  for (const [id, path] of [[2, "ㅗㅜ오이"], [8, "ㄹㅁㅜ무물"]] as const) {
+    [...path].forEach((symbol, i) => {
+      const old = { ...fresh(), version: 2, lesson: id, steps: { [id]: 2 },
+        paths: { [id]: i }, writingModes: { [id]: 2 }, finished: [1] };
+      const p = restore(JSON.stringify(old));
+      expect(lessons[id - 1].path[p.paths[id]]).toBe(symbol);
+      expect(p).toEqual({ ...old, version: 3, paths: { [id]: p.paths[id] } });
+      expect(restore(JSON.stringify(p))).toEqual(p);
+    });
+  }
+  expect(() => restore(JSON.stringify({ ...fresh(), version: 2, paths: { 2: 4 } }))).toThrow();
+});
 it("záloha prejde kontrolou a poškodené údaje sa odmietnu", () => {
   const p = fresh();
   p.reviews["2:아"] = revise(undefined, 1);
@@ -144,4 +157,14 @@ it("overí väzby pilotných dát a zvukových textov", () => {
   }
   expect(soundRules).toHaveLength(30);
   expect(prompts(10)).toContain("물 주세요.");
+});
+
+it("v druhej lekcii rozlišuje o a u pri čítaní, písaní aj výbere zvuku", () => {
+  const lesson = lessons[1];
+  expect(lesson.path.join("")).toBe("ㅗ오ㅜ우이");
+  expect(lesson.focus).toBe("오이");
+  expect(lesson.roman).toBe("o-i");
+  expect(lesson.contrast).toEqual(["오", "우"]);
+  expect(lesson.path.map(nameOf)).toEqual(["오", "오", "우", "우", "이"]);
+  expect(["ㅗ", "ㅜ"].map(rr)).toEqual(["o", "u"]);
 });

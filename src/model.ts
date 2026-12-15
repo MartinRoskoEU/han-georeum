@@ -22,7 +22,7 @@ export type Card = {
   points: number;
 };
 export type Progress = {
-  version: 2;
+  version: 3;
   paths: Record<number, number>;
   name: string;
   goal: number;
@@ -48,7 +48,7 @@ export type Progress = {
 };
 export function fresh(): Progress {
   return {
-    version: 2,
+    version: 3,
     paths: {},
     name: "",
     goal: 25,
@@ -87,6 +87,17 @@ export function restore(text: string): Progress {
     d.version = 2;
     d.paths = {};
   }
+  if (d.version === 2) {
+    // Published v2 positions refer to the old, deduplicated character paths.
+    const oldPaths: Record<string, string> = { 2: "ㅗㅜ오이", 8: "ㄹㅁㅜ무물" };
+    for (const [id, at] of entries(d.paths)) {
+      if (!Object.hasOwn(oldPaths, id)) continue;
+      if (!Number.isInteger(at) || at < 0 || at >= oldPaths[id].length)
+        throw Error("Neplatná záloha");
+      d.paths[id] = lessons[+id - 1].path.indexOf(oldPaths[id][at]);
+    }
+    d.version = 3;
+  }
   if (d.writingThreshold === undefined) d.writingThreshold = base.writingThreshold;
   if (d.readWriting === undefined) d.readWriting = base.readWriting;
   if (d.writingModes === undefined) d.writingModes = {};
@@ -100,7 +111,7 @@ export function restore(text: string): Progress {
         v < 0 ||
         v >= lessons[+k - 1].path.length,
     ) ||
-    d.version !== 2 ||
+    d.version !== 3 ||
     !id(d.lesson) ||
     Object.keys(base).some(
       (k) => typeof d[k] !== typeof base[k as keyof Progress],
@@ -176,6 +187,30 @@ export const db =
 export async function save(p: Progress) {
   if (!db) throw Error();
   await (await db).put("progress", p, "main");
+}
+// A second window may have saved newer progress and closed before activation.
+export async function saveBeforeUpdate(p: Progress, lastSaved: Progress) {
+  if (!db) throw Error();
+  const tx = (await db).transaction("progress", "readwrite");
+  const stored = await tx.store.get("main");
+  if (stored && JSON.stringify(stored) !== JSON.stringify(lastSaved)) return false;
+  await tx.store.put(p, "main");
+  await tx.done;
+  return true;
+}
+export async function loadProgress() {
+  if (!db) throw Error();
+  const tx = (await db).transaction("progress", "readwrite");
+  const original = await tx.store.get("main");
+  if (!original) return { progress: fresh(), migrated: false };
+  const p = restore(JSON.stringify(original));
+  const migrated = original.version !== p.version;
+  if (migrated) {
+    await tx.store.put(original, "before-migration");
+    await tx.store.put(p, "main");
+  }
+  await tx.done;
+  return { progress: p, migrated };
 }
 export function download(p: Progress) {
   const a = document.createElement("a");

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page, type BrowserContext } from "@playwright/test";
 import { existsSync } from "node:fs";
 import { layout } from "../src/hangul";
 test("reproduktor pri slabikách sleduje výber, pri nadpise prehrá celé slovo", async ({
@@ -64,111 +64,7 @@ test("celá prvá lekcia offline, úložisko a obnovenie zálohy", async ({
   ).toBeVisible();
   await expect(page.getByText(/Písmeno ㅇ napíšeš dvakrát/)).toBeVisible();
   await click("Prejsť na písanie");
-  const cdp = await context.newCDPSession(page);
-  const withAudio = existsSync("sori-elevenlabs.io.zip");
-  const plan = [..."ㅇㅏㅣ아이"].flatMap((s) => [
-    [s, "Vedené obťahovanie"],
-    [s, "Obťahovanie"],
-  ]);
-  for (const m of ["Odpisovanie", "Spamäti", ...(withAudio ? ["Diktát"] : [])])
-    for (const s of "아이") plan.push([s, m]);
-  for (const [sym, mode] of plan) {
-    await expect(page.getByLabel("Spôsob písania")).toHaveCount(0);
-    await expect(
-      page.locator(".pad").getByText(mode, { exact: true }),
-    ).toBeVisible();
-    const pad = page.locator(".pad");
-    if (withAudio && mode === "Vedené obťahovanie" && sym === "ㅇ") {
-      await pad.getByText("Názov písmena").tap();
-      await expect(pad.locator(".lucide-pause")).toBeVisible();
-    }
-    if (mode === "Odpisovanie") {
-      await expect(page.getByText("Píš po jednej slabike")).toBeVisible();
-      await expect(pad.getByText(`Teraz napíš iba ${sym}.`)).toBeVisible();
-      await expect(pad.locator('[aria-current="step"]')).toHaveText(sym);
-      await expect(
-        pad.getByText(`Slabika ${sym === "아" ? 1 : 2} z 2`),
-      ).toBeVisible();
-    }
-    if (mode === "Spamäti") {
-      const cue = sym === "아" ? "a" : "i";
-      const prompt = pad.locator(".writing-prompt");
-      await expect(prompt).toContainText(`Napíš spamäti slabiku „${cue}“.`);
-      await expect(pad.locator(".sheet .diagram")).toHaveCount(0);
-      await click("Ukázať slabiku");
-      await expect(prompt).toContainText(`Teraz napíš iba ${sym}.`);
-      await expect(pad.getByLabel("Predloha " + sym)).toBeVisible();
-      await expect(pad.locator(".writing-blocks")).toHaveCount(0);
-      await click("Skryť slabiku");
-      await expect(prompt).toContainText(`Napíš spamäti slabiku „${cue}“.`);
-      await expect(pad.locator(".sheet .diagram")).toHaveCount(0);
-    }
-    if (mode === "Diktát") {
-      await expect(
-        pad.getByText(`Teraz napíš iba ${sym === "아" ? 1 : 2}. slabiku.`),
-      ).toBeVisible();
-      await expect(pad.locator(".writing-blocks")).toHaveCount(0);
-    }
-    if (withAudio && mode === "Odpisovanie") {
-      await pad.getByText("Slabika", { exact: true }).click();
-      await expect(pad.getByLabel("Pozastaviť – Slabika")).toBeVisible();
-      await pad.getByText("Celé slovo").click();
-      await expect(pad.getByLabel("Pozastaviť – Celé slovo")).toBeVisible();
-    }
-    if (mode === "Diktát" && sym === "아") {
-      await expect(pad.locator(".sound-caption")).toHaveCount(0);
-      await expect(page.getByText("Počúvaj a napíš")).toBeVisible();
-      await expect(page.getByText(/Najprv si prehraj/)).toHaveCount(0);
-    }
-    const canvas = page.locator("canvas");
-    await canvas.evaluate(async (el) => {
-      await Promise.all(document.getAnimations().map((a) => a.finished));
-      el.scrollIntoView({ block: "center" });
-    });
-    const box = (await canvas.boundingBox())!;
-
-    for (const [index, line] of layout(sym).entries()) {
-      for (const [i, [x, y]] of line.entries()) {
-        await cdp.send("Input.dispatchTouchEvent", {
-          type: i ? "touchMove" : "touchStart",
-          touchPoints: [
-            {
-              x: box.x + (x * box.width) / 100,
-              y: box.y + (y * box.height) / 100,
-            },
-          ],
-        });
-      }
-      await cdp.send("Input.dispatchTouchEvent", {
-        type: "touchEnd",
-        touchPoints: [],
-      });
-      if (withAudio && sym === "ㅏ" && mode === "Obťahovanie" && index === 0) {
-        await expect(pad.getByText(/Ťahy 1 \/ 2/)).toBeVisible();
-        await pad.getByText("Samohláska").click();
-        await expect(pad.locator(".lucide-pause")).toBeVisible();
-        await expect(pad.getByText(/Ťahy 1 \/ 2/)).toBeVisible();
-      }
-    }
-    await expect(page.getByRole("status")).toContainText("pokračujeme");
-    if (withAudio) {
-      const playing = pad.locator('[role="status"] b[lang="ko"]');
-      const spoken =
-        sym === "ㅇ" ? "이응" : sym === "ㅏ" ? "아" : sym === "ㅣ" ? "이" : sym;
-      await expect(playing).toHaveText(spoken);
-      if (sym === "이" && (mode === "Odpisovanie" || mode === "Diktát")) {
-        await expect(playing).toHaveText("아이");
-      }
-    }
-    await expect(page.getByRole("status")).toHaveCount(0, { timeout: 10000 });
-    if (sym === "ㅇ" && mode === "Vedené obťahovanie") {
-      await page.reload();
-      await click("Pokračovať v lekcii");
-      await expect(
-        page.locator(".pad").getByText("Obťahovanie", { exact: true }),
-      ).toBeVisible();
-    }
-  }
+  await practiceWriting(page, context, "ㅇㅏㅣ아이", "아이");
   await click("아");
   await click("Pokračovať");
   await expect(page.locator(".study select")).toHaveCount(0);
@@ -285,7 +181,7 @@ test("súkromné audio zostáva lokálne a funguje aj po odpojení", async ({
   await page
     .locator('input[accept=".zip"]')
     .setInputFiles(".local/Sori-ukazka.zip");
-  await expect(page.getByRole("status")).toContainText("pripravený");
+  await expect(page.getByRole("status", {name: "Správa o súbore"})).toContainText("pripravený");
   await page.reload();
   await page.getByText("Počúvanie", { exact: true }).click();
   await page.getByLabel("Vypočuť", { exact: true }).click();
@@ -405,13 +301,13 @@ test("odmietne neplatný balík a zálohu bez straty profilu", async ({
     mimeType: "application/json",
     buffer: Buffer.from('{"version":1234}'),
   });
-  await expect(page.getByRole("status")).toContainText("nepodarilo");
+  await expect(page.getByRole("status", {name: "Správa o súbore"})).toContainText("nepodarilo");
   await page.locator('input[accept=".zip"]').setInputFiles({
     name: "invalid.zip",
     mimeType: "application/zip",
     buffer: Buffer.from("nie je balík"),
   });
-  await expect(page.getByRole("status")).toContainText("nepodarilo");
+  await expect(page.getByRole("status", {name: "Správa o súbore"})).toContainText("nepodarilo");
   await page.reload();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Mária");
 });
@@ -478,3 +374,133 @@ test("navigácia a laboratórium pri šírkach od 360 do 1280", async ({
     await expect(page.locator(".big")).toHaveText("할");
   }
 });
+
+test("druhá lekcia oddelí slabiky uhorky od porovnania s 우", async ({ page, context }) => {
+  test.setTimeout(110000);
+  await page.goto("/");
+  await page.locator("nav button").nth(1).click();
+  const unit = page.locator("details.panel").first();
+  await unit.evaluate((el) => ((el as HTMLDetailsElement).open = true));
+  await unit.locator(".list").nth(1).click();
+  await expect(page.locator(".study")).toContainText("o-i");
+  await page.locator(".study .primary").click();
+  await expect(page.locator(".syllable-picker .part b")).toHaveText(["오", "이"]);
+  for (const s of ["오", "우"]) {
+    await page.getByLabel("Vypočuť – porovnanie slabiky " + s).tap();
+    await expect(page.getByLabel("Pozastaviť – porovnanie slabiky " + s)).toBeVisible();
+  }
+  await page.locator(".study .primary").click();
+  await expect(page.locator(".study")).toContainText("Napíš samohlásku ㅗ");
+  await practiceWriting(page, context, "ㅗ오ㅜ우이", "오이");
+  await expect(page.getByText("Rozlíš podobné tvary")).toBeVisible();
+});
+
+async function practiceWriting(page: Page, context: BrowserContext, symbols: string, word: string) {
+  const click = async (name: string) =>
+    page.getByRole("button", { name, exact: true }).first().click();
+  const cdp = await context.newCDPSession(page);
+  const withAudio = existsSync("sori-elevenlabs.io.zip");
+  const plan = [...symbols].flatMap((s) => [
+    [s, "Vedené obťahovanie"],
+    [s, "Obťahovanie"],
+  ]);
+  for (const m of ["Odpisovanie", "Spamäti", ...(withAudio ? ["Diktát"] : [])])
+    for (const s of word) plan.push([s, m]);
+  for (const [sym, mode] of plan) {
+    await expect(page.getByLabel("Spôsob písania")).toHaveCount(0);
+    await expect(
+      page.locator(".pad").getByText(mode, { exact: true }),
+    ).toBeVisible();
+    const pad = page.locator(".pad");
+    if (withAudio && mode === "Vedené obťahovanie" && sym === "ㅇ") {
+      await pad.getByText("Názov písmena").tap();
+      await expect(pad.locator(".lucide-pause")).toBeVisible();
+    }
+    if (mode === "Odpisovanie") {
+      await expect(page.getByText("Píš po jednej slabike")).toBeVisible();
+      await expect(pad.getByText(`Teraz napíš iba ${sym}.`)).toBeVisible();
+      await expect(pad.locator('[aria-current="step"]')).toHaveText(sym);
+      await expect(
+        pad.getByText(`Slabika ${word.indexOf(sym) + 1} z 2`),
+      ).toBeVisible();
+    }
+    if (mode === "Spamäti") {
+      const cue = sym === "오" ? "o" : sym === "아" ? "a" : "i";
+      const prompt = pad.locator(".writing-prompt");
+      await expect(prompt).toContainText(`Napíš spamäti slabiku „${cue}“.`);
+      await expect(pad.locator(".sheet .diagram")).toHaveCount(0);
+      await click("Ukázať slabiku");
+      await expect(prompt).toContainText(`Teraz napíš iba ${sym}.`);
+      await expect(pad.getByLabel("Predloha " + sym)).toBeVisible();
+      await expect(pad.locator(".writing-blocks")).toHaveCount(0);
+      await click("Skryť slabiku");
+      await expect(prompt).toContainText(`Napíš spamäti slabiku „${cue}“.`);
+      await expect(pad.locator(".sheet .diagram")).toHaveCount(0);
+    }
+    if (mode === "Diktát") {
+      await expect(
+        pad.getByText(`Teraz napíš iba ${word.indexOf(sym) + 1}. slabiku.`),
+      ).toBeVisible();
+      await expect(pad.locator(".writing-blocks")).toHaveCount(0);
+    }
+    if (withAudio && mode === "Odpisovanie") {
+      await pad.getByText("Slabika", { exact: true }).click();
+      await expect(pad.getByLabel("Pozastaviť – Slabika")).toBeVisible();
+      await pad.getByText("Celé slovo").click();
+      await expect(pad.getByLabel("Pozastaviť – Celé slovo")).toBeVisible();
+    }
+    if (mode === "Diktát" && sym === word[0]) {
+      await expect(pad.locator(".sound-caption")).toHaveCount(0);
+      await expect(page.getByText("Počúvaj a napíš")).toBeVisible();
+      await expect(page.getByText(/Najprv si prehraj/)).toHaveCount(0);
+    }
+    const canvas = page.locator("canvas");
+    await canvas.evaluate(async (el) => {
+      await Promise.all(document.getAnimations().map((a) => a.finished));
+      el.scrollIntoView({ block: "center" });
+    });
+    const box = (await canvas.boundingBox())!;
+
+    for (const [index, line] of layout(sym).entries()) {
+      for (const [i, [x, y]] of line.entries()) {
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: i ? "touchMove" : "touchStart",
+          touchPoints: [
+            {
+              x: box.x + (x * box.width) / 100,
+              y: box.y + (y * box.height) / 100,
+            },
+          ],
+        });
+      }
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchEnd",
+        touchPoints: [],
+      });
+      if (withAudio && sym === "ㅏ" && mode === "Obťahovanie" && index === 0) {
+        await expect(pad.getByText(/Ťahy 1 \/ 2/)).toBeVisible();
+        await pad.getByText("Samohláska").click();
+        await expect(pad.locator(".lucide-pause")).toBeVisible();
+        await expect(pad.getByText(/Ťahy 1 \/ 2/)).toBeVisible();
+      }
+    }
+    await expect(page.getByRole("status")).toContainText("pokračujeme");
+    if (withAudio) {
+      const playing = pad.locator('[role="status"] b[lang="ko"]');
+      const spoken =
+        ({ ㅇ: "이응", ㅏ: "아", ㅣ: "이", ㅗ: "오", ㅜ: "우" } as Record<string, string>)[sym] ?? sym;
+      await expect(playing).toHaveText(spoken);
+      if (sym === "이" && (mode === "Odpisovanie" || mode === "Diktát")) {
+        await expect(playing).toHaveText(word);
+      }
+    }
+    await expect(page.getByRole("status")).toHaveCount(0, { timeout: 10000 });
+    if (sym === "ㅇ" && mode === "Vedené obťahovanie") {
+      await page.reload();
+      await click("Pokračovať v lekcii");
+      await expect(
+        page.locator(".pad").getByText("Obťahovanie", { exact: true }),
+      ).toBeVisible();
+    }
+  }
+}

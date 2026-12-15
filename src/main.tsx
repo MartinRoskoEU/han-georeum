@@ -20,7 +20,8 @@ import {
   Headphones,
   Clock3,
 } from "lucide-react";
-import { audioKeys as allAudio,loadIncludedAudio, day, db, fresh, revise, restore, save, keyFor } from "./model";
+import { audioKeys as allAudio, loadIncludedAudio, day, db, fresh, revise, loadProgress, save, saveBeforeUpdate, keyFor } from "./model";
+import { UpdatePanel, useUpdates } from "./Updates";
 import type { Progress } from "./model";
 import { Context, useApp } from "./context";
 import type { Page, Options } from "./context";
@@ -261,15 +262,23 @@ function Home({ count }: { count: number }) {
   );
 }
 type Route = { page: Page; o: Options };
-function App({ init, audioKeys }: { init: Progress; audioKeys: string[] }) {
+function App({ init, audioKeys, migrated }: { init: Progress; audioKeys: string[]; migrated: boolean }) {
   const [p, set] = useState(init),
     state = useRef(init),
     [audio, setAudio] = useState(audioKeys);
   const [route, nav] = useState<Route>({ page: "Domov", o: {} }),
     { page, o } = route;
   const [error, warn] = useState(!db),
-    [offline, ready] = useState(false),
     [online, change] = useState(navigator.onLine);
+  const lastSaved = useRef(init);
+  const writing = useRef(Promise.resolve());
+  const updates = useUpdates(async () => {
+    await writing.current;
+    const snapshot = state.current;
+    const saved = await saveBeforeUpdate(snapshot, lastSaved.current);
+    if (saved) lastSaved.current = snapshot;
+    return saved;
+  }, migrated);
   const last = useRef(Date.now());
   const [savingLesson, setSavingLesson] = useState(false);
   function update(delta: Partial<Progress>) {
@@ -278,7 +287,9 @@ function App({ init, audioKeys }: { init: Progress; audioKeys: string[] }) {
     set(value);
     const completed = delta.steps?.[value.lesson] === 7;
     if (completed) setSavingLesson(true);
-    save(value).catch(() => warn(true)).finally(() => {
+    writing.current = save(value).then(() => {
+      lastSaved.current = value;
+    }).catch(() => warn(true)).finally(() => {
       if (completed) setSavingLesson(false);
     });
   }
@@ -301,12 +312,6 @@ function App({ init, audioKeys }: { init: Progress; audioKeys: string[] }) {
       nav(e.state || { page: "Domov", o: {} });
       scrollTo(0, 0);
     };
-    if ("serviceWorker" in navigator && import.meta.env.PROD)
-      navigator.serviceWorker
-        .register("./sw.js")
-        .then(() => navigator.serviceWorker.ready)
-        .then(() => ready(true))
-        .catch(() => ready(false));
     window.ononline = () => change(true);
     window.onoffline = () => change(false);
     const touch = () => {
@@ -371,7 +376,8 @@ function App({ init, audioKeys }: { init: Progress; audioKeys: string[] }) {
         back,
       }}
     >
-      <header>
+      {updates.applying && <div role="status" className="update-overlay">Aktualizujem aplikáciu…</div>}
+      <header inert={updates.applying}>
         <div className="bar">
           <button
             className="brand"
@@ -416,6 +422,7 @@ function App({ init, audioKeys }: { init: Progress; audioKeys: string[] }) {
         </div>
       </header>
       <main
+        inert={updates.applying}
         className={
           [
             "Lekcia",
@@ -454,7 +461,10 @@ function App({ init, audioKeys }: { init: Progress; audioKeys: string[] }) {
           key={page + JSON.stringify(o) + (page === "Lekcia" ? p.lesson : "")}
         >
           {page === "Domov" ? (
-            <Home count={due.length} />
+            <>
+              <UpdatePanel updates={updates} online={online} />
+              <Home count={due.length} />
+            </>
           ) : page === "Kurz" ? (
             <Course />
           ) : page === "Písanie" ? (
@@ -468,7 +478,10 @@ function App({ init, audioKeys }: { init: Progress; audioKeys: string[] }) {
           ) : page === "Pokrok" ? (
             <Stats />
           ) : page === "Nastavenia" ? (
-            <Settings />
+            <>
+              <Settings />
+              <UpdatePanel updates={updates} online={online} settings />
+            </>
           ) : page === "Rozhovor" ? (
             o.target === "cafe" ? (
               <Cafe />
@@ -505,7 +518,7 @@ function App({ init, audioKeys }: { init: Progress; audioKeys: string[] }) {
           )}
         </div>
         <footer className="row center">
-          {offline ? (
+          {updates.ready ? (
             <>
               <CloudCheck size={16} />
               Pripravené aj bez internetu
@@ -525,12 +538,12 @@ function App({ init, audioKeys }: { init: Progress; audioKeys: string[] }) {
 }
 async function boot() {
   let p = fresh(),
+    migrated = false,
     keys: string[] = [];
   try {
     if (!db) throw Error();
     const store = await db;
-    const saved = await store.get("progress", "main");
-    if (saved) p = restore(JSON.stringify(saved));
+    ({ progress: p, migrated } = await loadProgress());
     await loadIncludedAudio().catch(()=>console.warn('Vstavaný zvuk sa nepodarilo načítať.'));
     keys = allAudio(await store.getAllKeys("audio"));
   } catch {
@@ -541,7 +554,7 @@ async function boot() {
     }
   }
   createRoot(document.getElementById("root")!).render(
-    <App init={p} audioKeys={keys} />,
+    <App init={p} audioKeys={keys} migrated={migrated} />,
   );
 }
 void boot();

@@ -406,7 +406,7 @@ export function Settings() {
           <Recorder />
         </section>
         {message && (
-          <div className="hint" role="status">
+          <div className="hint" role="status" aria-label="Správa o súbore">
             {message}
           </div>
         )}
